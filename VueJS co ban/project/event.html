@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <h1>Giá trị của dem: {{dem}}</h1>
+        <button @click="tangDem">Tăng</button>
+        <button @click="giamDem">Giảm</button>
+        <button @click="(e)=>xoaMuc(5,e)">Xoá mục số 5</button>
+    </div>
+    <script>
+        const {createApp,ref} = Vue;
+        createApp ({
+            setup(){//dùng để khai báo dữ liệu, các hàm xử lý
+                // và trả bề chúng cho teamplate sử dụng
+                //1. Khai báo dữ liệu
+                const dem = ref(0);
+                //2. Khai báo các hàm xử lý
+                function tangDem(){
+                    return dem.value++;
+                }
+                function giamDem(){
+                    return dem.value--;
+                }
+                function xoaMuc(id,event){
+                    console.log("Xóa id số ",id);
+                    event.preventDefault();
+                }
+                //3. Trả về dữ liệu và hàm cho template sử dụng 
+                return { 
+                    dem,
+                    tangDem,
+                    giamDem,
+                    xoaMuc
+                }
+            }
+        }).mount("#app");
+    </script>
+</body>
+</html>

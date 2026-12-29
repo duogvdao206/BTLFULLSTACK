@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <p>Đếm: {{count}}</p>
+        <p>Kết quả computed: {{doublueCount}}</p>
+        <p>Kết quả computed lần nữa: {{doublueCount}}</p>
+        <p>Kết quả method: {{tripleCount()}}</p>
+        <p>Kết quả method: {{tripleCount()}}</p>
+        <button @click="count++">Tăng đếm</button>
+    </div>
+    <script>
+        const{createApp, ref, computed} = Vue
+        createApp({
+            setup(){
+                const count = ref(1);
+                const doublueCount = computed(()=>{
+                    console.log("Computed đang thực hiện...");
+                    return count.value * 2;
+                });
+                function tripleCount(){
+                    console.log("Method đang thực hiện...");
+                    return count.value * 3;
+                }
+                return{
+                    count,
+                    doublueCount,
+                    tripleCount
+                }
+            }
+        }).mount("#app");
+    </script>
+</body>
+</html>
