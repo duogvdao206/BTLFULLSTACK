@@ -21,7 +21,7 @@ async function submit(event) {
   loading.value = true
   try {
     await auth.login(username.value, password.value)
-    router.push(route.query.redirect || '/')
+    router.push(route.query.redirect || { name: 'dashboard' })
   } catch (error) {
     notify.error(errorMessage(error))
   } finally {
@@ -40,7 +40,7 @@ async function submit(event) {
             <v-text-field v-model="password" label="Mật khẩu" type="password" :rules="[required]" />
             <v-btn type="submit" color="primary" block :loading="loading">Đăng nhập</v-btn>
           </v-form>
-          <v-btn :to="{ name: 'menu' }" variant="text" block class="mt-2" prepend-icon="mdi-cup">Xem menu</v-btn>
+          <v-btn :to="{ name: 'home' }" variant="text" block class="mt-2" prepend-icon="mdi-arrow-left">Về trang chủ</v-btn>
         </v-card-text>
       </v-card>
     </v-container>

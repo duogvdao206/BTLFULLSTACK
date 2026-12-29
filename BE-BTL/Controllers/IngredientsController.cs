@@ -1,10 +1,13 @@
 using System.Linq.Expressions;
+using Microsoft.AspNetCore.Authorization;
+using TraSua.Api.Auth;
 using TraSua.Api.Data;
 using TraSua.Api.Dtos;
 using TraSua.Api.Entities;
 
 namespace TraSua.Api.Controllers;
 
+[Authorize(Policy = Policies.ViewIngredients)]
 public class IngredientsController(AppDbContext db)
     : CrudControllerBase<Ingredient, IngredientDto, IngredientRequest>(db)
 {

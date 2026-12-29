@@ -1,15 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TraSua.Api.Auth;
 using TraSua.Api.Data;
 using TraSua.Api.Dtos;
-using TraSua.Api.Entities;
 
 namespace TraSua.Api.Controllers;
 
 [ApiController]
 [Route("api/reports")]
-[Authorize(Roles = $"{Roles.Admin},{Roles.Manager}")]
+[Authorize(Policy = Policies.ViewRevenue)]
 public class ReportsController(AppDbContext db) : ControllerBase
 {
     private const int VietnamUtcOffset = 7; // DB lưu giờ UTC
@@ -20,8 +20,8 @@ public class ReportsController(AppDbContext db) : ControllerBase
     {
         if (User.IsInRole(Roles.Manager))
         {
-            if (!int.TryParse(User.FindFirst("branchId")?.Value, out var ownBranch)) return Forbid();
-            branchId = ownBranch;
+            branchId = User.BranchId();
+            if (branchId is null) return Forbid();
         }
 
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(VietnamUtcOffset));

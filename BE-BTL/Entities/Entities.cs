@@ -1,16 +1,11 @@
+using TraSua.Api.Auth;
+
 namespace TraSua.Api.Entities;
 
 public abstract class BaseEntity
 {
     public int Id { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}
-
-public static class Roles
-{
-    public const string Admin = "Admin";     // quản trị toàn chuỗi
-    public const string Manager = "Manager"; // quản lý 1 chi nhánh
-    public const string Staff = "Staff";     // nhân viên bán hàng
 }
 
 public class User : BaseEntity

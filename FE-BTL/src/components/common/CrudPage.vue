@@ -20,7 +20,7 @@ const props = defineProps({
 
 const auth = useAuthStore()
 const notify = useNotifyStore()
-const canEdit = computed(() => auth.hasRole('Admin'))
+const canEdit = computed(() => auth.can('catalog.manage'))
 
 const columns = computed(() =>
   canEdit.value

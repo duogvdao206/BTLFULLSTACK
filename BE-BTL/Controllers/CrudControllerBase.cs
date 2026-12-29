@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TraSua.Api.Auth;
 using TraSua.Api.Data;
 using TraSua.Api.Dtos;
 using TraSua.Api.Entities;
@@ -10,7 +11,7 @@ namespace TraSua.Api.Controllers;
 
 /// <summary>
 /// CRUD dùng chung. Thêm module mới = kế thừa class này và viết 3 hàm: Projection, Search, Apply.
-/// Xem: ai đăng nhập cũng được. Thêm/sửa/xóa: chỉ Admin.
+/// Quyền xem: khai báo [Authorize(Policy = ...)] ở class con. Thêm/sửa/xóa: ManageCatalog.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -32,13 +33,16 @@ public abstract class CrudControllerBase<TEntity, TDto, TRequest>(AppDbContext d
     /// <summary>Override khi cần Include dữ liệu liên quan trước khi sửa.</summary>
     protected virtual IQueryable<TEntity> QueryForUpdate() => Db.Set<TEntity>();
 
+    /// <summary>Override để giới hạn dữ liệu theo người đang đăng nhập.</summary>
+    protected virtual IQueryable<TEntity> Scope(IQueryable<TEntity> query) => query;
+
     [HttpGet]
     public async Task<PagedResult<TDto>> GetAll(string? search, int page = 1, int pageSize = 10)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
-        IQueryable<TEntity> query = Db.Set<TEntity>().AsNoTracking();
+        var query = Scope(Db.Set<TEntity>().AsNoTracking());
         if (!string.IsNullOrWhiteSpace(search)) query = Search(query, search.Trim());
 
         var total = await query.CountAsync();
@@ -58,7 +62,7 @@ public abstract class CrudControllerBase<TEntity, TDto, TRequest>(AppDbContext d
     }
 
     [HttpPost]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.ManageCatalog)]
     public async Task<ActionResult<TDto>> Create(TRequest request)
     {
         var entity = new TEntity();
@@ -69,7 +73,7 @@ public abstract class CrudControllerBase<TEntity, TDto, TRequest>(AppDbContext d
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.ManageCatalog)]
     public async Task<ActionResult<TDto>> Update(int id, TRequest request)
     {
         var entity = await QueryForUpdate().FirstOrDefaultAsync(x => x.Id == id);
@@ -81,7 +85,7 @@ public abstract class CrudControllerBase<TEntity, TDto, TRequest>(AppDbContext d
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.ManageCatalog)]
     public async Task<IActionResult> Delete(int id)
     {
         var entity = await Db.Set<TEntity>().FindAsync(id);
@@ -92,6 +96,6 @@ public abstract class CrudControllerBase<TEntity, TDto, TRequest>(AppDbContext d
         return NoContent();
     }
 
-    private Task<TDto?> FindDto(int id) => Db.Set<TEntity>().AsNoTracking()
+    private Task<TDto?> FindDto(int id) => Scope(Db.Set<TEntity>().AsNoTracking())
         .Where(x => x.Id == id).Select(Projection).FirstOrDefaultAsync();
 }

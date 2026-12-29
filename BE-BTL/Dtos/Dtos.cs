@@ -24,7 +24,7 @@ public record IngredientRequest(
     [Range(0, 1_000_000_000)] decimal CostPerUnit,
     bool IsActive = true);
 
-public record RecipeItemDto(int IngredientId, string IngredientName, string Unit, decimal Quantity, decimal Cost);
+public record RecipeItemDto(int IngredientId, string IngredientName, string Unit, decimal Quantity, decimal? Cost);
 public record RecipeItemRequest(
     [Range(1, int.MaxValue)] int IngredientId,
     [Range(0.01, 1_000_000)] decimal Quantity);
@@ -38,6 +38,10 @@ public record ProductRequest(
     [Range(0, 1_000_000_000)] decimal Price,
     List<RecipeItemRequest>? Recipe,
     bool IsActive = true);
+
+// Dữ liệu công khai cho khách
+public record PublicProductDto(int Id, string Name, string? Category, decimal Price);
+public record PublicBranchDto(int Id, string Name, string Address, string? Phone);
 
 public record BranchRevenueDto(int BranchId, string BranchName, int OrderCount, decimal Revenue);
 public record DailyRevenueDto(DateOnly Date, decimal Revenue);

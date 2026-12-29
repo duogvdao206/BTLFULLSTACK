@@ -6,6 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- C# Dev Kit (VS Code) chèn một bước build cần .NET 10. Máy dùng .NET 9 sẽ lỗi MSB4062, nên bỏ qua bước đó. -->
+  <PropertyGroup Condition="'$(NETCoreSdkVersion)' &lt; '10' And $(CustomAfterMicrosoftCommonTargets.Contains('Microsoft.NET.ProjectData'))">
+    <CustomAfterMicrosoftCommonTargets />
+    <CustomAfterMicrosoftCommonCrossTargetingTargets />
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.*">

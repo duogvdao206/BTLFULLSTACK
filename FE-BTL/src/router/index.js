@@ -1,46 +1,58 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import DefaultLayout from '@/layouts/DefaultLayout.vue'
+import AdminLayout from '@/layouts/AdminLayout.vue'
+import PublicLayout from '@/layouts/PublicLayout.vue'
 
-// Thêm trang mới: thêm 1 dòng ở đây. Có "title" + "icon" thì tự hiện trên menu.
+// Trang quản lý (phải đăng nhập). Thêm trang mới: thêm 1 mục ở đây, tự hiện trên menu.
+// permission: xem danh sách ở src/auth/permissions.js
 export const menuRoutes = [
   {
-    path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'),
+    path: '', name: 'dashboard', component: () => import('@/views/admin/DashboardView.vue'),
     meta: { title: 'Tổng quan', icon: 'mdi-view-dashboard' },
   },
   {
-    path: 'branches', name: 'branches', component: () => import('@/views/BranchesView.vue'),
-    meta: { title: 'Chi nhánh', icon: 'mdi-store' },
+    path: 'chi-nhanh', name: 'branches', component: () => import('@/views/admin/BranchesView.vue'),
+    meta: { title: 'Chi nhánh', icon: 'mdi-store', permission: 'branches.view' },
   },
   {
-    path: 'ingredients', name: 'ingredients', component: () => import('@/views/IngredientsView.vue'),
-    meta: { title: 'Nguyên liệu', icon: 'mdi-leaf' },
+    path: 'nguyen-lieu', name: 'ingredients', component: () => import('@/views/admin/IngredientsView.vue'),
+    meta: { title: 'Nguyên liệu', icon: 'mdi-leaf', permission: 'ingredients.view' },
   },
   {
-    path: 'products', name: 'products', component: () => import('@/views/ProductsView.vue'),
-    meta: { title: 'Sản phẩm & công thức', icon: 'mdi-cup' },
+    path: 'san-pham', name: 'products', component: () => import('@/views/admin/ProductsView.vue'),
+    meta: { title: 'Sản phẩm & công thức', icon: 'mdi-cup', permission: 'products.view' },
   },
   {
-    path: 'revenue', name: 'revenue', component: () => import('@/views/RevenueView.vue'),
-    meta: { title: 'Doanh thu', icon: 'mdi-chart-bar', roles: ['Admin', 'Manager'] },
+    path: 'doanh-thu', name: 'revenue', component: () => import('@/views/admin/RevenueView.vue'),
+    meta: { title: 'Doanh thu', icon: 'mdi-chart-bar', permission: 'revenue.view' },
   },
 ]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior: () => ({ top: 0 }),
   routes: [
-    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
-    { path: '/menu', name: 'menu', component: () => import('@/views/MenuView.vue'), meta: { public: true } },
-    { path: '/', component: DefaultLayout, children: menuRoutes },
+    // Khu công khai: khách chưa đăng nhập vẫn xem được
+    {
+      path: '/', component: PublicLayout,
+      children: [
+        { path: '', name: 'home', component: () => import('@/views/public/HomeView.vue') },
+        { path: 'thuc-don', name: 'menu', component: () => import('@/views/public/MenuBoardView.vue') },
+        { path: 'chi-nhanh', name: 'shops', component: () => import('@/views/public/ShopsView.vue') },
+      ],
+    },
+    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
+    // Khu quản lý: bắt buộc đăng nhập
+    { path: '/quan-ly', component: AdminLayout, meta: { requiresAuth: true }, children: menuRoutes },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 
-// Chặn trang khi chưa đăng nhập hoặc không đủ quyền
 router.beforeEach((to) => {
   const auth = useAuthStore()
-  if (!to.meta.public && !auth.token) return { name: 'login', query: { redirect: to.fullPath } }
-  if (to.meta.roles && !auth.hasRole(...to.meta.roles)) return { name: 'dashboard' }
+  if (to.meta.requiresAuth && !auth.token) return { name: 'login', query: { redirect: to.fullPath } }
+  if (to.meta.permission && !auth.can(to.meta.permission)) return { name: 'dashboard' }
+  if (to.name === 'login' && auth.token) return { name: 'dashboard' }
 })
 
 export default router

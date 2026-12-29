@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using TraSua.Api.Auth;
 using TraSua.Api.Entities;
 
 namespace TraSua.Api.Data;
@@ -7,6 +8,73 @@ namespace TraSua.Api.Data;
 public static class DbSeeder
 {
     public static void Seed(AppDbContext db)
+    {
+        SeedDemoData(db);
+        SeedMoreProducts(db);
+        EnsureUser(db, "staff", "Staff@123", "Nhân viên Quận 1", Roles.Staff, "Chi nhánh Quận 1");
+    }
+
+    /// <summary>Thêm món mẫu cho bảng thực đơn (chỉ chạy 1 lần).</summary>
+    private static void SeedMoreProducts(AppDbContext db)
+    {
+        if (db.Ingredients.Any(x => x.Name == "Sữa tươi")) return;
+
+        var ingredients = db.Ingredients.ToDictionary(x => x.Name);
+        Ingredient Use(string name, string unit, decimal cost)
+        {
+            if (!ingredients.TryGetValue(name, out var item))
+                ingredients[name] = item = new Ingredient { Name = name, Unit = unit, CostPerUnit = cost };
+            return item;
+        }
+
+        var milk = Use("Sữa tươi", "ml", 35);
+        var tea = Use("Trà đen", "g", 250);
+        var sugar = Use("Đường", "g", 25);
+        var pearl = Use("Trân châu", "g", 60);
+        var brownSugar = Use("Đường đen", "g", 70);
+        var matcha = Use("Bột matcha", "g", 900);
+        var strawberry = Use("Dâu tây", "g", 150);
+        var taro = Use("Khoai môn", "g", 90);
+        var peach = Use("Đào ngâm", "g", 110);
+        var lychee = Use("Vải ngâm", "g", 100);
+
+        var existing = db.Products.Select(x => x.Name).ToHashSet();
+        void Add(string name, string category, decimal price, params (Ingredient Item, decimal Quantity)[] recipe)
+        {
+            if (existing.Contains(name)) return;
+            db.Products.Add(new Product
+            {
+                Name = name, Category = category, Price = price,
+                RecipeItems = [.. recipe.Select(r => new RecipeItem { Ingredient = r.Item, Quantity = r.Quantity })],
+            });
+        }
+
+        Add("Sữa tươi đường đen", "Sữa tươi", 39000, (milk, 150), (brownSugar, 30), (pearl, 50));
+        Add("Matcha kem sữa", "Sữa tươi", 42000, (milk, 150), (matcha, 5), (sugar, 15));
+        Add("Trà sữa dâu tây", "Trà sữa", 40000, (tea, 8), (milk, 80), (strawberry, 60));
+        Add("Trà sữa khoai môn", "Trà sữa", 38000, (tea, 8), (milk, 80), (taro, 50));
+        Add("Trà đào cam sả", "Trà trái cây", 35000, (tea, 8), (peach, 60), (sugar, 20));
+        Add("Trà vải hoa hồng", "Trà trái cây", 35000, (tea, 8), (lychee, 60), (sugar, 20));
+
+        db.SaveChanges();
+    }
+
+    private static void EnsureUser(
+        AppDbContext db, string username, string password, string fullName, string role, string branchName)
+    {
+        if (db.Users.Any(x => x.Username == username)) return;
+
+        var user = new User
+        {
+            Username = username, FullName = fullName, Role = role,
+            Branch = db.Branches.FirstOrDefault(x => x.Name == branchName),
+        };
+        user.PasswordHash = new PasswordHasher<User>().HashPassword(user, password);
+        db.Users.Add(user);
+        db.SaveChanges();
+    }
+
+    private static void SeedDemoData(AppDbContext db)
     {
         if (db.Users.Any()) return;
 

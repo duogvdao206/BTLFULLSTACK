@@ -20,3 +20,9 @@ export const authApi = {
 export const reportApi = {
   revenue: (params) => http.get('/reports/revenue', { params }),
 }
+
+// Không cần đăng nhập
+export const publicApi = {
+  products: () => http.get('/public/products'),
+  branches: () => http.get('/public/branches'),
+}

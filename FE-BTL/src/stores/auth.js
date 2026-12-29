@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/api'
+import { allows } from '@/auth/permissions'
 
 // Pinia thay cho Vuex: state = ref, getters = computed, actions = function (không cần mutations)
 export const useAuthStore = defineStore('auth', () => {
@@ -12,7 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
   const token = computed(() => session.value?.token)
   const user = computed(() => session.value?.user)
 
-  const hasRole = (...roles) => roles.includes(user.value?.role)
+  const can = (permission) => allows(user.value?.role, permission)
 
   async function login(username, password) {
     const { data } = await authApi.login({ username, password })
@@ -25,5 +26,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('session')
   }
 
-  return { token, user, hasRole, login, logout }
+  return { token, user, can, login, logout }
 })

@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ingredientApi } from '@/api'
 import { errorMessage } from '@/api/http'
-import CrudPage from '@/components/CrudPage.vue'
+import CrudPage from '@/components/common/CrudPage.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useProductStore } from '@/stores/crud'
 import { useNotifyStore } from '@/stores/notify'
 import { formatMoney, nonNegative, positive, required } from '@/utils'
@@ -10,14 +11,15 @@ import { formatMoney, nonNegative, positive, required } from '@/utils'
 const store = useProductStore()
 const notify = useNotifyStore()
 const ingredients = ref([])
+const auth = useAuthStore()
 
-const headers = [
+const headers = computed(() => [
   { title: 'Tên sản phẩm', key: 'name' },
   { title: 'Loại', key: 'category' },
   { title: 'Công thức (1 ly)', key: 'recipe' },
-  { title: 'Giá vốn', key: 'cost', align: 'end' },
+  ...(auth.can('cost.view') ? [{ title: 'Giá vốn', key: 'cost', align: 'end' }] : []),
   { title: 'Giá bán', key: 'price', align: 'end' },
-]
+])
 const defaultItem = () => ({ name: '', category: 'Trà sữa', price: 0, isActive: true, recipe: [] })
 // Sao chép công thức để sửa trong form không làm đổi dữ liệu trên bảng
 const toForm = (item) => ({
@@ -28,7 +30,9 @@ const toForm = (item) => ({
 const totalCost = (item) => item.recipe.reduce((sum, r) => sum + r.cost, 0)
 const unitOf = (id) => ingredients.value.find((i) => i.id === id)?.unit
 
+// Danh sách nguyên liệu chỉ cần cho form thêm/sửa
 onMounted(async () => {
+  if (!auth.can('catalog.manage')) return
   try {
     const { data } = await ingredientApi.list({ pageSize: 200 })
     ingredients.value = data.items

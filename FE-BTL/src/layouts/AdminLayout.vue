@@ -9,12 +9,12 @@ const router = useRouter()
 const drawer = ref(null)
 
 const menu = computed(() =>
-  menuRoutes.filter((r) => !r.meta.roles || auth.hasRole(...r.meta.roles)),
+  menuRoutes.filter((r) => !r.meta.permission || auth.can(r.meta.permission)),
 )
 
 function logout() {
   auth.logout()
-  router.push({ name: 'login' })
+  router.push({ name: 'home' })
 }
 </script>
 
@@ -35,6 +35,7 @@ function logout() {
   <v-app-bar color="primary">
     <v-app-bar-nav-icon @click="drawer = !drawer" />
     <v-app-bar-title>Chuỗi Trà Sữa</v-app-bar-title>
+    <v-btn :to="{ name: 'home' }" variant="text" prepend-icon="mdi-cup">Trang khách hàng</v-btn>
     <span class="mr-2">{{ auth.user?.fullName }}</span>
     <v-btn icon="mdi-logout" title="Đăng xuất" @click="logout" />
   </v-app-bar>

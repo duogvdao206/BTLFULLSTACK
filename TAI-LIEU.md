@@ -30,8 +30,9 @@ Database tự được tạo và có sẵn dữ liệu mẫu khi BE chạy lần
 
 | Tài khoản | Mật khẩu | Quyền |
 |---|---|---|
-| `admin` | `Admin@123` | Xem, thêm, sửa, xóa tất cả |
-| `manager` | `Manager@123` | Chỉ xem; doanh thu chỉ thấy Chi nhánh Quận 1 |
+| `admin` | `Admin@123` | Quản trị viên (chủ chuỗi) |
+| `manager` | `Manager@123` | Quản lý Chi nhánh Quận 1 |
+| `staff` | `Staff@123` | Nhân viên Quận 1 |
 
 ### Test API trên Swagger
 1. Gọi `POST /api/auth/login`, copy chuỗi `token`.
@@ -41,15 +42,47 @@ Database tự được tạo và có sẵn dữ liệu mẫu khi BE chạy lần
 
 | Chức năng | Trang FE | API |
 |---|---|---|
-| Đăng nhập, phân quyền | `/login` | `POST /api/auth/login` |
-| Tổng quan (lối tắt) | `/` | |
-| Menu có hiệu ứng (không cần đăng nhập) | `/menu` | chưa dùng API |
-| Quản lý chi nhánh | `/branches` | `/api/branches` |
-| Quản lý nguyên liệu | `/ingredients` | `/api/ingredients` |
-| Sản phẩm + công thức pha chế + giá vốn | `/products` | `/api/products` |
-| Doanh thu theo chi nhánh, theo ngày | `/revenue` | `GET /api/reports/revenue?from=&to=&branchId=` |
+| Trang chủ cho khách: hiệu ứng chọn vị | `/` | |
+| Thực đơn dạng bảng ngang (nhóm theo cột "Loại" của sản phẩm) | `/thuc-don` | `/api/public/products` |
+| Địa chỉ chi nhánh cho khách | `/chi-nhanh` | `/api/public/branches` |
+| Đăng nhập | `/login` | `POST /api/auth/login` |
+| Tổng quan (lối tắt) | `/quan-ly` | |
+| Quản lý chi nhánh | `/quan-ly/chi-nhanh` | `/api/branches` |
+| Quản lý nguyên liệu | `/quan-ly/nguyen-lieu` | `/api/ingredients` |
+| Sản phẩm + công thức pha chế + giá vốn | `/quan-ly/san-pham` | `/api/products` |
+| Doanh thu theo chi nhánh, theo ngày | `/quan-ly/doanh-thu` | `GET /api/reports/revenue?from=&to=&branchId=` |
 
 Mỗi bảng CRUD có: tìm kiếm, phân trang, thêm, sửa, xóa. Không xóa được dữ liệu đang được dùng (ví dụ nguyên liệu nằm trong công thức).
+
+## Phân quyền
+
+Có 4 vai: **Admin**, **Quản lý** (`Manager`), **Nhân viên** (`Staff`), **Khách** (chưa đăng nhập).
+
+| Chức năng | Admin | Quản lý | Nhân viên | Khách |
+|---|---|---|---|---|
+| Trang chủ, thực đơn, địa chỉ quán | ✅ | ✅ | ✅ | ✅ |
+| Chi nhánh | Thêm, sửa, xóa | Xem quán mình | ❌ | ❌ |
+| Nguyên liệu | Thêm, sửa, xóa | Xem | ❌ | ❌ |
+| Sản phẩm, công thức | Thêm, sửa, xóa | Xem | Xem, không thấy giá vốn | ❌ |
+| Doanh thu | Tất cả | Quán mình | ❌ | ❌ |
+
+Khách bấm **Quản lý** hoặc gõ đường dẫn `/quan-ly/...` thì bị đưa tới trang đăng nhập, đăng nhập xong quay lại đúng trang đó.
+
+**Quyền chỉ khai báo ở 2 file** (sửa thì sửa cả hai):
+
+| | File | Dùng ở đâu |
+|---|---|---|
+| BE (chặn thật) | `BE-BTL/Auth/Permissions.cs` | `[Authorize(Policy = Policies.ViewProducts)]` |
+| FE (ẩn/hiện) | `FE-BTL/src/auth/permissions.js` | `auth.can('products.view')`, `meta.permission` trong router |
+
+Quy định đã thống nhất cho chức năng **sắp làm**:
+
+| Chức năng | Admin | Quản lý | Nhân viên |
+|---|---|---|---|
+| Tạo đơn bán hàng | ❌ | ✅ | ✅ |
+| Xem đơn hàng | Tất cả | Quán mình | Đơn mình tạo |
+| Tồn kho, nhập kho | Xem tất cả | Quán mình | Xem quán mình |
+| Tài khoản | Tạo và quản lý | ❌ | Đổi mật khẩu mình |
 
 ## 4. Chức năng chưa làm
 
@@ -58,7 +91,7 @@ Mỗi bảng CRUD có: tìm kiếm, phân trang, thêm, sửa, xóa. Không xóa
 - [ ] Quản lý nhân viên / tài khoản
 - [ ] Đổi mật khẩu
 - [ ] Biểu đồ doanh thu, xuất Excel
-- [ ] Manager quản lý riêng chi nhánh của mình ngoài phần doanh thu
+- [ ] Khách đặt hàng online
 
 ## 5. Màu sắc giao diện
 
@@ -73,9 +106,9 @@ Mỗi bảng CRUD có: tìm kiếm, phân trang, thêm, sửa, xóa. Không xóa
 
 Giao diện sáng (light), ngôn ngữ Vuetify: tiếng Việt, icon: Material Design Icons (`mdi-...`).
 
-### Trang Menu (`/menu`)
+### Hiệu ứng ở trang chủ (`/`)
 
-Vào từ nút **Xem menu** ở trang đăng nhập. Đổi vị bằng cách bấm ly nhỏ, nút mũi tên hoặc phím ← →.
+Đổi vị bằng cách bấm ly nhỏ, nút mũi tên hoặc phím ← →.
 
 | Vị | Màu nền (giữa → rìa) |
 |---|---|
@@ -94,27 +127,34 @@ Vào từ nút **Xem menu** ở trang đăng nhập. Đổi vị bằng cách b�
 Mấu chốt: đặt `:key="flavor.id"`, mỗi lần đổi vị Vue sẽ chạy hiệu ứng ra/vào.
 
 - Sửa / thêm vị: `FE-BTL/src/data/flavors.js` (đang ghi cứng ở FE, chưa lấy từ database)
-- Ly vẽ bằng SVG: `components/DrinkCup.vue`; trang: `views/MenuView.vue`
+- Ly vẽ bằng SVG: `components/public/DrinkCup.vue`; phần hiệu ứng: `components/public/FlavorShowcase.vue`
 - Font: Baloo 2 (`@fontsource/baloo-2`)
 
 ## 6. Cấu trúc thư mục
 
 ```
 FE-BTL/src
-  api/          http.js (axios + token), index.js (khai báo API)
-  stores/       auth.js, notify.js, crud.js   (Pinia)
-  router/       danh sách trang + chặn quyền
-  layouts/      menu trái, thanh trên
-  components/   CrudPage.vue  (bảng + form dùng chung)
-  views/        mỗi trang 1 file
+  auth/          permissions.js            <- ai được làm gì
+  router/        danh sách trang + chặn đăng nhập
+  layouts/       PublicLayout (khách), AdminLayout (quản lý)
+  views/
+    public/      trang khách xem được
+    admin/       trang quản lý
+    LoginView.vue
+  components/
+    common/      CrudPage.vue (bảng + form dùng chung)
+    public/      hiệu ứng trang chủ
+  stores/        auth.js, notify.js, crud.js (Pinia)
+  api/           http.js (axios + token), index.js (khai báo API)
 
 BE-BTL
-  Entities/     các bảng
-  Dtos/         dữ liệu nhận / trả
-  Data/         AppDbContext, DbSeeder (dữ liệu mẫu), Migrations
-  Controllers/  CrudControllerBase (CRUD dùng chung) + từng module
-  Common/       đổi lỗi database thành thông báo
-  Program.cs    cấu hình
+  Auth/          Permissions.cs            <- ai được làm gì
+  Controllers/   PublicController (khách), CrudControllerBase (CRUD dùng chung), từng module
+  Entities/      các bảng
+  Dtos/          dữ liệu nhận / trả
+  Data/          AppDbContext, DbSeeder (dữ liệu mẫu), Migrations
+  Common/        đổi lỗi database thành thông báo
+  Program.cs     cấu hình
 ```
 
 Luồng chạy: **View → Store (Pinia) → api (axios) → Controller → EF Core → SQL Server**
@@ -139,8 +179,10 @@ So với bài đã học: Pinia thay Vuex (không còn `mutations`), `api/` gi�
 **FE**
 1. `api/index.js`: `export const toppingApi = crudApi('toppings')`
 2. `stores/crud.js`: `export const useToppingStore = defineCrudStore('toppings', toppingApi)`
-3. `views/ToppingsView.vue`: copy `IngredientsView.vue` rồi sửa cột và form.
-4. `router/index.js`: thêm 1 dòng vào `menuRoutes`.
+3. `views/admin/ToppingsView.vue`: copy `IngredientsView.vue` rồi sửa cột và form.
+4. `router/index.js`: thêm 1 mục vào `menuRoutes`, nhớ ghi `permission`.
+
+Quyền mới: thêm vào cả `Permissions.cs` và `permissions.js`, rồi gắn `[Authorize(Policy = ...)]` lên controller.
 
 ## 8. Docker
 
@@ -163,6 +205,7 @@ Chỉ chạy BE + database bằng Docker (FE vẫn `npm run dev`): `docker compo
 | Hiện tượng | Cách xử lý |
 |---|---|
 | "Không kết nối được máy chủ" | BE chưa chạy |
+| `dotnet run` lỗi `MSB4062 ... System.Runtime, Version=10.0.0.0` | Do C# Dev Kit của VS Code đòi .NET 10. Đã chặn trong `TraSua.Api.csproj`, không xóa đoạn đó |
 | BE báo không kết nối được SQL | Mở Services, bật `SQL Server (SQLEXPRESS)` |
 | Cổng 5173 / 5080 đã dùng | Tắt terminal cũ đang chạy |
 | Muốn làm lại dữ liệu mẫu | `dotnet ef database drop` (**xóa sạch DB**) rồi `dotnet run` |
@@ -171,3 +214,5 @@ Chỉ chạy BE + database bằng Docker (FE vẫn `npm run dev`): `docker compo
 
 - **29/12/2026:** dựng base FE + BE, đăng nhập, chi nhánh, nguyên liệu, sản phẩm + công thức, doanh thu, file Docker.
 - **29/12/2026:** thêm trang Menu có hiệu ứng đổi vị.
+- **29/12/2026:** phân quyền 4 vai, trang chủ cho khách, chia thư mục `public` / `admin`, thêm tài khoản `staff`.
+- **29/12/2026:** tách Thực đơn và Chi nhánh thành trang riêng, thêm 6 món mẫu.

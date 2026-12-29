@@ -1,5 +1,5 @@
 <script setup>
-import CrudPage from '@/components/CrudPage.vue'
+import CrudPage from '@/components/common/CrudPage.vue'
 import { useIngredientStore } from '@/stores/crud'
 import { formatMoney, nonNegative, required } from '@/utils'
 

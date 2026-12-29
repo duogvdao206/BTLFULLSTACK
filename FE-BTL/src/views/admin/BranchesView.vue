@@ -1,5 +1,5 @@
 <script setup>
-import CrudPage from '@/components/CrudPage.vue'
+import CrudPage from '@/components/common/CrudPage.vue'
 import { useBranchStore } from '@/stores/crud'
 import { required } from '@/utils'
 

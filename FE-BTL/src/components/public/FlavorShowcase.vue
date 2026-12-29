@@ -1,10 +1,10 @@
 <script setup>
 /**
- * Trang giới thiệu menu. Hiệu ứng dùng <Transition> có sẵn của Vue + CSS:
+ * Phần đầu trang chủ: chọn vị. Hiệu ứng dùng <Transition> có sẵn của Vue + CSS:
  * đổi :key -> Vue cho phần tử cũ chạy "leave", phần tử mới chạy "enter".
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import DrinkCup from '@/components/DrinkCup.vue'
+import DrinkCup from '@/components/public/DrinkCup.vue'
 import { flavors } from '@/data/flavors'
 import { formatMoney } from '@/utils'
 import '@fontsource/baloo-2/800.css'
@@ -26,8 +26,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <v-main>
-    <div class="stage">
+  <div class="stage">
       <!-- nền: các lớp mờ dần vào nhau -->
       <Transition name="fade">
         <div
@@ -36,11 +35,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           :style="{ background: `radial-gradient(circle at 50% 45%, ${flavor.background[0]}, ${flavor.background[1]})` }"
         />
       </Transition>
-
-      <header>
-        <span class="brand">Chuỗi Trà Sữa</span>
-        <v-btn :to="{ name: 'login' }" variant="outlined" rounded="pill" color="white">Đăng nhập</v-btn>
-      </header>
 
       <section class="hero">
         <div class="slot left">
@@ -99,8 +93,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <v-btn icon="mdi-chevron-right" variant="text" color="white" title="Vị sau" @click="select(index + 1)" />
         </nav>
       </footer>
-    </div>
-  </v-main>
+  </div>
 </template>
 
 <style scoped>
@@ -116,7 +109,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 }
 .background { position: absolute; inset: 0; z-index: -2; }
 
-header, footer {
+footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -126,11 +119,10 @@ header, footer {
   position: relative;
   z-index: 1;
 }
-.brand { font-size: 1.6rem; }
-
 /* 3 cột: chữ - ly - chữ */
 .hero {
   flex: 1;
+  padding-top: 72px; /* chừa chỗ cho thanh trên cùng */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
