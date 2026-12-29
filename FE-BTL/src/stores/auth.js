@@ -1,0 +1,29 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { authApi } from '@/api'
+
+// Pinia thay cho Vuex: state = ref, getters = computed, actions = function (không cần mutations)
+export const useAuthStore = defineStore('auth', () => {
+  const session = ref(JSON.parse(localStorage.getItem('session') || 'null'))
+
+  const isExpired = () => !session.value || new Date(session.value.expiresAt) <= new Date()
+  if (isExpired()) session.value = null
+
+  const token = computed(() => session.value?.token)
+  const user = computed(() => session.value?.user)
+
+  const hasRole = (...roles) => roles.includes(user.value?.role)
+
+  async function login(username, password) {
+    const { data } = await authApi.login({ username, password })
+    session.value = data
+    localStorage.setItem('session', JSON.stringify(data))
+  }
+
+  function logout() {
+    session.value = null
+    localStorage.removeItem('session')
+  }
+
+  return { token, user, hasRole, login, logout }
+})

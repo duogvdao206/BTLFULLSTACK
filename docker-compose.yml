@@ -1,0 +1,40 @@
+# Chạy cả hệ thống:  docker compose up --build
+# Web: http://localhost:8080   Swagger: http://localhost:5080/swagger
+# Mật khẩu dưới đây chỉ dùng để demo trên máy cá nhân.
+name: trasua
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "TraSua@12345"
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'TraSua@12345' -Q 'SELECT 1'"]
+      interval: 10s
+      retries: 12
+
+  api:
+    build: ./BE-BTL
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development # để bật Swagger
+      ConnectionStrings__Default: "Server=db;Database=TraSuaDb;User Id=sa;Password=TraSua@12345;TrustServerCertificate=True"
+      Jwt__Key: "docker-demo-key-change-me-0123456789-abcdef"
+      SeedDemoData: "true"
+    ports:
+      - "5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./FE-BTL
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

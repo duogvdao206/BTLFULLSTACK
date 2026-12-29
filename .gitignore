@@ -1,0 +1,14 @@
+# Bài học cũ, không thuộc đồ án
+/lifecycle-hooks-demo/
+/vue-*-demo/
+/VueJS co ban/
+
+# File sinh ra khi build / cài thư viện
+node_modules/
+dist/
+bin/
+obj/
+.vs/
+*.local
+*.user
+.claude/
