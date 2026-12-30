@@ -1,25 +1,57 @@
 <script setup>
-// Thực đơn dạng bảng ngang như ở quán. Món lấy từ database, nhóm theo "Loại".
+// Thực đơn dạng tờ menu của quán. Chỉ hiện những gì có trong database:
+// món nhóm theo "Loại"; món có Loại = "Topping" nằm ở khối topping.
+import { TOPPING_IMAGES } from '@/data/menu'
 import { computed, onMounted, ref } from 'vue'
 import { publicApi } from '@/api'
 import { errorMessage } from '@/api/http'
+import BrandLogo from '@/components/common/BrandLogo.vue'
 import DrinkCup from '@/components/public/DrinkCup.vue'
 import { flavors } from '@/data/flavors'
+import { useCartStore } from '@/stores/cart'
+import { useFlavorStore } from '@/stores/flavor'
 import { useNotifyStore } from '@/stores/notify'
+import { flyToCart } from '@/utils/flyToCart'
+import '@fontsource/baloo-2/800.css'
 
 const notify = useNotifyStore()
-const products = ref([])
-const loading = ref(true)
+const cart = useCartStore()
 
-// { 'Trà sữa': [...], 'Trà trái cây': [...] }
-const groups = computed(() => Object.groupBy(products.value, (p) => p.category || 'Món khác'))
+async function addToCart(product, event) {
+  // món chưa có ảnh cốc thì cho logo bay
+  await flyToCart({ from: event.currentTarget, image: photoOf(product) ?? '/logo.png' })
+  cart.add({ name: product.name, price: product.price })
+}
+const theme = useFlavorStore() // nền theo vị cốc đang chọn ở trang chủ
+const products = ref([])
+const branches = ref([])
+const loading = ref(true)
 
 // giá kiểu bảng quán: 35000 -> 35K
 const shortPrice = (value) => `${(value / 1000).toLocaleString('vi-VN')}K`
 
+const isTopping = (p) => p.category?.trim().toLowerCase() === 'topping'
+const toppings = computed(() => products.value.filter(isTopping))
+// cùng một giá thì ghi giá to ở khẩu hiệu, khác giá thì ghi cạnh từng loại
+const toppingPrice = computed(() =>
+  new Set(toppings.value.map((p) => p.price)).size === 1 ? toppings.value[0].price : null,
+)
+
+// ảnh cốc khai báo trong flavors.js, ghép với món theo tên
+const photoOf = (product) => flavors.find((f) => f.name === product.name)?.cup
+const bestSellers = computed(() => products.value.filter(photoOf))
+
+const groups = computed(() =>
+  Object.entries(Object.groupBy(products.value.filter((p) => !isTopping(p)), (p) => p.category || 'Món khác')).map(
+    ([category, items]) => ({ category, items, featured: items.find(photoOf) }),
+  ),
+)
+
 onMounted(async () => {
   try {
-    products.value = (await publicApi.products()).data
+    const [productRes, branchRes] = await Promise.all([publicApi.products(), publicApi.branches()])
+    products.value = productRes.data
+    branches.value = branchRes.data
   } catch (error) {
     notify.error(errorMessage(error))
   } finally {
@@ -29,33 +61,73 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page">
-    <div class="board">
-      <div class="title">
-        <div class="cups">
-          <DrinkCup v-for="f in flavors.slice(0, 2)" :key="f.id" :drink="f.drink" :topping="f.topping" :pearl="f.pearl" :image="f.cup" />
-        </div>
-        <h1>THỰC ĐƠN</h1>
-        <div class="cups">
-          <DrinkCup v-for="f in flavors.slice(2, 4)" :key="f.id" :drink="f.drink" :topping="f.topping" :pearl="f.pearl" :image="f.cup" />
-        </div>
-      </div>
+  <div class="page" :style="{ background: theme.background }">
+    <div class="sheet">
+      <!-- cột trái: món nổi bật -->
+      <aside>
+        <BrandLogo class="brand" />
+        <template v-if="bestSellers.length">
+          <h1>BEST<br />SELLERS</h1>
+          <div class="best">
+            <figure v-for="p in bestSellers" :key="p.id">
+              <DrinkCup :drink="[]" topping="" :image="photoOf(p)" />
+              <figcaption>
+                {{ p.name }}
+                <strong>{{ shortPrice(p.price) }}</strong>
+              </figcaption>
+            </figure>
+          </div>
+        </template>
 
-      <v-progress-linear v-if="loading" indeterminate color="secondary" />
-      <p v-else-if="!products.length" class="text-center">Chưa có món nào.</p>
+        <address v-if="branches.length">
+          <span v-for="b in branches.slice(0, 2)" :key="b.id">{{ b.address }}</span>
+        </address>
+      </aside>
 
-      <div class="columns">
-        <section v-for="(items, category) in groups" :key="category">
-          <h2>{{ category }}</h2>
+      <!-- bên phải: các nhóm món + topping -->
+      <main>
+        <v-progress-linear v-if="loading" indeterminate color="primary" />
+        <p v-else-if="!products.length" class="empty">Chưa có món nào.</p>
+
+        <section v-for="g in groups" :key="g.category" :class="{ 'has-photo': g.featured }">
+          <figure v-if="g.featured">
+            <DrinkCup :drink="[]" topping="" :image="photoOf(g.featured)" />
+            <figcaption>
+              {{ g.featured.name }}
+              <strong>{{ shortPrice(g.featured.price) }}</strong>
+            </figcaption>
+          </figure>
+
+          <table>
+            <thead>
+              <tr>
+                <th><h2>{{ g.category }}</h2></th>
+                <th>Giá</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in g.items" :key="p.id">
+                <td>{{ p.name }}</td>
+                <td>{{ shortPrice(p.price) }}</td>
+                <td>
+                  <button type="button" class="add" :aria-label="`Thêm ${p.name} vào giỏ`" @click="addToCart(p, $event)">+</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <div v-if="toppings.length" class="topping">
+          <p class="slogan">Thêm topping<br />thêm ngon <b v-if="toppingPrice">{{ shortPrice(toppingPrice) }}</b></p>
           <ul>
-            <li v-for="p in items" :key="p.id">
-              <span>{{ p.name }}</span>
-              <span class="dots" />
-              <strong>{{ shortPrice(p.price) }}</strong>
+            <li v-for="p in toppings" :key="p.id">
+              <img v-if="TOPPING_IMAGES[p.name]" :src="TOPPING_IMAGES[p.name]" alt="" />
+              {{ p.name }}<template v-if="!toppingPrice"> · {{ shortPrice(p.price) }}</template>
             </li>
           </ul>
-        </section>
-      </div>
+        </div>
+      </main>
     </div>
   </div>
 </template>
@@ -63,51 +135,104 @@ onMounted(async () => {
 <style scoped>
 .page {
   min-height: 100vh;
-  padding: 96px 16px 32px;
-  background: radial-gradient(circle at 50% 30%, #8a5128, #2e150a);
-  font-family: 'Baloo 2', sans-serif;
-  color: #fff4de;
+  padding: 76px 16px 32px;
 }
-.board {
+
+/* tờ menu màu kem: cột trái + phần món */
+.sheet {
+  display: grid;
+  grid-template-columns: 300px 1fr;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 40px 40px;
-  background: #2a1710;
-  border: 12px solid #c98a4b; /* khung gỗ */
-  border-radius: 20px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fbf7f0;
+  color: #3d2418;
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
 }
-.title {
+h1, h2, .slogan, figcaption strong { font-family: 'Baloo 2', sans-serif; }
+figure { margin: 0; text-align: center; }
+figcaption { font-size: 0.85rem; line-height: 1.3; }
+figcaption strong { display: block; font-size: 1rem; color: #8a4a1f; }
+
+/* ---------- cột trái ---------- */
+aside {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: 32px;
-  margin-bottom: 16px;
+  gap: 16px;
+  padding: 24px 20px;
+  background: linear-gradient(#f3e9da 62%, #e6d3ba 62%);
 }
-h1 { font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: 4px; }
-.cups { display: flex; gap: 8px; }
-.cups > * { width: 44px; }
+.brand { font-size: 1.5rem; }
+h1 { font-size: 3rem; line-height: 1; letter-spacing: 4px; text-align: center; color: #5a3320; }
+.best { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; align-items: start; width: 100%; }
+.best figure > :first-child { width: 100%; max-width: 100px; margin: 0 auto 4px; }
+address { margin-top: auto; font-size: 0.75rem; font-style: normal; text-align: center; text-transform: uppercase; }
+address span { display: block; }
 
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px 48px; align-items: start; }
-h2 {
-  color: #e8a45c;
-  font-size: 1.6rem;
-  text-transform: uppercase;
-  border-bottom: 2px solid #e8a45c;
-  margin-bottom: 8px;
+/* ---------- các nhóm món ---------- */
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  align-content: start;
+  gap: 32px 28px;
+  padding: 32px 28px;
 }
-ul { list-style: none; padding: 0; }
-li { display: flex; align-items: baseline; gap: 8px; font-size: 1.2rem; line-height: 2; }
-.dots { flex: 1; border-bottom: 2px dotted rgba(255, 244, 222, 0.35); }
-strong { color: #ffd9a0; }
+.empty { text-align: center; }
+section { display: grid; gap: 14px; align-items: start; }
+section.has-photo { grid-template-columns: 96px 1fr; }
+section figure > :first-child { width: 100%; max-width: 84px; margin: 0 auto 4px; }
 
-@media (max-width: 700px) {
-  .board { padding: 16px; border-width: 6px; }
-  .cups { display: none; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th { padding-bottom: 4px; border-bottom: 2px solid #3d2418; font-size: 0.75rem; text-transform: uppercase; vertical-align: bottom; }
+th:first-child { text-align: left; }
+th:not(:first-child), td:not(:first-child) { width: 52px; text-align: right; white-space: nowrap; }
+h2 { font-size: 1.15rem; line-height: 1.2; }
+td { padding: 3px 0; }
+td:not(:first-child) { font-weight: 600; }
+tbody tr:first-child td { padding-top: 8px; }
+td:last-child { width: 34px; }
+.add {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #5a3320;
+  color: #fff;
+  line-height: 1;
+  cursor: pointer;
+}
+.add:hover { background: #8a4a1f; }
+
+/* ---------- topping ---------- */
+.topping { align-self: end; }
+.slogan {
+  margin-bottom: 12px;
+  font-family: 'Segoe Script', 'Baloo 2', cursive;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #5a3320;
+}
+.slogan b { font-family: 'Baloo 2', sans-serif; font-size: 3.2rem; vertical-align: -0.1em; }
+.topping ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; padding: 0; list-style: none; font-size: 0.85rem; }
+.topping li { display: flex; align-items: center; gap: 6px; }
+.topping li img { width: 34px; height: 28px; object-fit: contain; }
+
+@media (max-width: 860px) {
+  .sheet { grid-template-columns: 1fr; }
+  .best { grid-template-columns: repeat(4, 1fr); max-width: 480px; }
+  main { padding: 24px 16px; }
+}
+@media (max-width: 480px) {
+  section.has-photo { grid-template-columns: 1fr; }
+  section figure { display: none; }
+  .best { grid-template-columns: 1fr 1fr; }
 }
 
 /* chừa chỗ cho menu 2 dòng */
 @media (max-width: 900px) {
-  .page { padding-top: 136px; }
+  .page { padding-top: 110px; }
 }
 </style>

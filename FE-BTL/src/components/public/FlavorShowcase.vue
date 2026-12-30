@@ -3,17 +3,27 @@
  * Phần đầu trang chủ: chọn vị. Hiệu ứng dùng <Transition> có sẵn của Vue + CSS:
  * đổi :key -> Vue cho phần tử cũ chạy "leave", phần tử mới chạy "enter".
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { publicApi } from '@/api'
 import DrinkCup from '@/components/public/DrinkCup.vue'
 import FlyingPearls from '@/components/public/FlyingPearls.vue'
 import IceCubes from '@/components/public/IceCubes.vue'
+import IcePicker from '@/components/public/IcePicker.vue'
 import OrderCard from '@/components/public/OrderCard.vue'
+import OrderTicket from '@/components/public/OrderTicket.vue'
+import ToppingPicker from '@/components/public/ToppingPicker.vue'
 import { flavors } from '@/data/flavors'
+import { DEFAULT_ICE } from '@/data/menu'
+import { useFlavorStore } from '@/stores/flavor'
 import '@fontsource/baloo-2/800.css'
+import '@fontsource/anton/400.css' // chữ lớn tên vị
 
-const index = ref(0)
-const flavor = computed(() => flavors[index.value])
+// vị đang chọn nằm trong store để các trang khác dùng chung màu nền
+const store = useFlavorStore()
+const index = computed(() => store.index)
+const flavor = computed(() => store.current)
+const { select } = store
+const size = ref('L') // mặc định cỡ L (cốc to), bấm M thì cốc nhỏ lại
 
 // Ưu tiên giá trong database (admin sửa giá thì đổi theo), BE tắt thì dùng giá trong flavors.js
 const products = ref([])
@@ -26,12 +36,21 @@ onMounted(async () => {
   }
 })
 
-function select(i) {
-  index.value = (i + flavors.length) % flavors.length
+// topping: món có Loại = "Topping" trong database
+const toppings = computed(() => products.value.filter((p) => p.category?.trim().toLowerCase() === 'topping'))
+const toppingIds = ref([])
+const ice = ref(DEFAULT_ICE)
+const openPanel = ref(null) // 'ice' | 'topping' | null: mỗi lúc chỉ mở 1 khung
+const chosen = computed(() => toppings.value.filter((t) => toppingIds.value.includes(t.id)))
+function resetExtras() {
+  toppingIds.value = []
+  ice.value = DEFAULT_ICE
 }
+watch(index, resetExtras) // đổi vị thì chọn lại
 
 // đổi vị bằng phím mũi tên
 function onKey(e) {
+  if (e.target.closest('input, [role="slider"]')) return // đang kéo thanh trượt thì không đổi vị
   if (e.key === 'ArrowRight') select(index.value + 1)
   if (e.key === 'ArrowLeft') select(index.value - 1)
 }
@@ -64,7 +83,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
         <div class="slot cup">
           <Transition :name="flavor.effect">
-            <div :key="flavor.id" class="cup-wrap">
+            <div :key="flavor.id" class="cup-wrap" :class="{ large: size === 'L' }">
               <DrinkCup :drink="flavor.drink" :topping="flavor.topping" :pearl="flavor.pearl" :image="flavor.cup" />
             </div>
           </Transition>
@@ -85,7 +104,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
       <!-- đá lạnh: mỗi lần đổi vị xếp ngẫu nhiên lại -->
       <Transition name="fade">
-        <IceCubes :key="flavor.id" />
+        <IceCubes :key="flavor.id" :level="ice" />
       </Transition>
 
       <!-- trân châu nổ tung từ miệng cốc rồi bay quanh -->
@@ -93,8 +112,25 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <FlyingPearls :key="flavor.id" :flavor="flavor" class="bits" />
       </Transition>
 
+      <OrderTicket class="order-ticket" :name="flavor.name" :size="size" :ice="ice" :toppings="chosen" />
+
       <footer>
-        <OrderCard :flavor="flavor" :price="price" />
+        <OrderCard v-model:size="size" :flavor="flavor" :price="price" :toppings="chosen" :ice="ice" @added="resetExtras" />
+
+        <div class="side">
+          <div class="pickers">
+            <IcePicker
+              v-model="ice"
+              :open="openPanel === 'ice'"
+              @update:open="(v) => (openPanel = v ? 'ice' : null)"
+            />
+            <ToppingPicker
+              v-model="toppingIds"
+              :toppings="toppings"
+              :open="openPanel === 'topping'"
+              @update:open="(v) => (openPanel = v ? 'topping' : null)"
+            />
+          </div>
 
         <nav>
           <v-btn icon="mdi-chevron-left" variant="text" color="white" title="Vị trước" @click="select(index - 1)" />
@@ -112,6 +148,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           </button>
           <v-btn icon="mdi-chevron-right" variant="text" color="white" title="Vị sau" @click="select(index + 1)" />
         </nav>
+        </div>
       </footer>
   </div>
 </template>
@@ -156,6 +193,9 @@ footer {
 /* đẩy chữ xuống ngang giữa thân ly (không tính ống hút). Dùng translate để không đụng transform của hiệu ứng */
 h1 { translate: 0 0.22em; }
 h1 {
+  font-family: 'Anton', sans-serif;
+  letter-spacing: 4px;
+  font-weight: 400; /* Anton chỉ có 1 độ đậm */
   font-size: clamp(2.4rem, 8.5vw, 8.5rem);
   line-height: 1.3;
   white-space: nowrap;
@@ -167,7 +207,9 @@ h1 {
   scale: 1.15;
   translate: 0 30px;
   transform-origin: 50% 100%;
+  transition: scale 0.45s cubic-bezier(0.34, 1.5, 0.64, 1), translate 0.45s;
 }
+.cup-wrap.large { scale: 1.34; translate: 0 76px; } /* cỡ L: to hơn, hạ xuống để không đè thanh top */
 
 /* đống đường và trân châu lệch sang trái để che một bên đáy */
 .cup-base {
@@ -184,9 +226,12 @@ h1 {
 @keyframes hover { to { translate: 0 -10px; } }
 @keyframes breathe { to { scale: 1.035; rotate: -1.5deg; } }
 
+.order-ticket { position: absolute; top: 76px; right: 32px; z-index: 1; }
 .bits { z-index: 1; } /* nằm trên cốc để thấy rõ lúc bung ra */
 
 
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.pickers { display: flex; gap: 8px; }
 nav { display: flex; align-items: center; gap: 8px; }
 nav > .v-btn { background: rgba(40, 18, 8, 0.45); } /* mũi tên vẫn rõ trên ảnh sáng */
 .thumb {
@@ -261,6 +306,9 @@ nav > .v-btn { background: rgba(40, 18, 8, 0.45); } /* mũi tên vẫn rõ trên
   .left { justify-items: end; }
 .right { justify-items: start; }
   h1 { font-size: 3.5rem; translate: none; }
+  /* chừa chỗ dưới cốc để cốc và đế không đè chữ phía dưới */
+  .slot.cup { margin-bottom: 96px; }
+  .cup-wrap.large { translate: 0 30px; }
   .left, .right { justify-items: center; }
   footer { justify-content: center; padding: 16px 12px; }
   nav { gap: 4px; }
@@ -276,6 +324,11 @@ nav > .v-btn { background: rgba(40, 18, 8, 0.45); } /* mũi tên vẫn rõ trên
   .splash-enter-from, .splash-leave-to { transform: none; }
   .base-enter-from, .base-leave-to { transform: none; }
   .cup-base, .cup-wrap > * { animation: none; }
+}
+
+/* màn hẹp: phiếu nằm ngay trên thẻ đặt hàng, không đè chữ */
+@media (max-width: 900px) {
+  .order-ticket { position: relative; top: auto; right: auto; align-self: center; }
 }
 
 /* chừa chỗ cho menu 2 dòng */

@@ -256,3 +256,36 @@ Chỉ chạy BE + database bằng Docker (FE vẫn `npm run dev`): `docker compo
 - **30/12/2026:** bỏ khung bao quanh thanh điều hướng, chỉ còn miếng kính mờ ở mục đang chọn.
 - **30/12/2026:** dải sóng sữa hiện trọn, không còn bị cắt ngọn (`.splash` trong `FlavorShowcase.vue`).
 - **30/12/2026:** đổi sang logo mới của quán `public/logo.png` (ảnh gốc `anh-goc/logo-goc.png`), dùng cho thanh trên cùng, trang đăng nhập, trang quản lý và icon tab; bỏ `logo.svg`.
+- **30/12/2026:** trang Thực đơn làm lại dạng tờ menu (cột Best Sellers, nhóm món có hình cốc và giá M/L, khối topping). Phụ thu size L và topping (đang là số liệu mẫu) ở `src/data/menu.js`.
+- **30/12/2026:** thực đơn chỉ hiện dữ liệu trong database (bỏ topping mẫu, cột size L và cốc vẽ). Muốn có topping: thêm sản phẩm với Loại = `Topping`.
+- **30/12/2026:** sửa menu bị giật khi chuyển trang (ẩn thanh cuộn ở các trang khách, cuối `PublicLayout.vue`).
+- **30/12/2026:** trang Chi nhánh làm thẻ lớn 2 cột, có ảnh quán (`public/images/chi-nhanh-<id>.jpg`), bản đồ Google nhúng và nút Chỉ đường.
+- **30/12/2026:** trang Thực đơn và Chi nhánh lấy màu nền theo cốc đang chọn ở trang chủ (`src/stores/flavor.js`, Pinia).
+- **30/12/2026:** thêm ảnh quán cho 2 chi nhánh (`public/images/chi-nhanh-1.jpg`, `chi-nhanh-2.jpg`). Đây là ảnh minh hoạ của quán khác, nên thay bằng ảnh quán mình trước khi công bố.
+- **30/12/2026:** bỏ tiêu đề "Chi nhánh" ở trang chi nhánh.
+- **30/12/2026:** phần thông tin dưới thẻ chi nhánh thấp lại, ảnh quán cao hơn.
+- **30/12/2026:** nút tài khoản / Đăng nhập và menu xổ xuống đổi sang liquid glass (`PublicLayout.vue`).
+- **30/12/2026:** thêm giỏ hàng (`src/stores/cart.js`, `components/public/CartButton.vue`), lưu trong trình duyệt; thêm món từ thẻ ở trang chủ hoặc nút + trong thực đơn. Chưa gửi đơn lên backend.
+- **30/12/2026:** khung giỏ hàng và menu tài khoản trong suốt, ăn theo màu nền (`src/styles/liquid.css`).
+- **30/12/2026:** chọn cỡ L thì cốc lớn ở trang chủ phóng to, chọn M thì về như cũ (`.cup-wrap.large`).
+- **30/12/2026:** nút "Thêm vào giỏ" đổi sang Segoe UI để dấu tiếng Việt không bị méo.
+- **30/12/2026:** thêm vào giỏ không còn popup; cốc bay vào giỏ, nhiều cốc thì gom thành chùm (`src/utils/flyToCart.js`).
+- **30/12/2026:** chữ lớn tên vị ở trang chủ đổi sang phông Lobster (`@fontsource/lobster`).
+- **30/12/2026:** thử phông Pacifico (`@fontsource/pacifico`) cho chữ lớn tên vị, thay Lobster.
+- **30/12/2026:** thử phông Playfair Display nghiêng (`@fontsource/playfair-display`) cho chữ lớn tên vị, thay Pacifico.
+- **30/12/2026:** thử phông Anton (`@fontsource/anton`) cho chữ lớn tên vị, thay Playfair Display.
+- **30/12/2026:** xoá món trong giỏ (bấm − khi còn 1 cốc, hoặc "Xoá giỏ") có hiệu ứng tan mịn (`utils/disintegrate.js`).
+- **30/12/2026:** trang chủ có nút "Thêm topping" (thu gọn) phía trên 4 cốc nhỏ (`ToppingPicker.vue`). Danh sách lấy từ món có Loại = "Topping" trong DB, giá cộng vào cốc và ghi trong giỏ.
+- **30/12/2026:** trang chủ mặc định chọn cỡ L khi mở trang.
+- **30/12/2026:** nút trên 4 cốc nhỏ đổi thành "Đá & topping": thêm chọn lượng đá (không/ít/vừa/nhiều, mặc định vừa, không tính tiền), ghi trong giỏ.
+- **30/12/2026:** tách thành 2 nút riêng: lượng đá (`IcePicker.vue`, thanh trượt 4 nấc) và topping (`ToppingPicker.vue`); khung xổ dùng chung `FoldPanel.vue`.
+- **30/12/2026:** số cục đá trên nền trang chủ đổi theo lượng đá đã chọn (0 / 3 / 5 / 8 viên). Phím mũi tên trên thanh trượt không còn làm đổi vị.
+- **30/12/2026:** phiếu chọn món góc phải (`OrderTicket.vue`): cỡ, lượng đá, topping kèm ảnh. Ảnh topping khai báo ở `TOPPING_IMAGES` trong `data/menu.js` (4 hình vẽ tạm trong `public/images/topping/`).
+- **30/12/2026:** thay hình topping bằng ảnh thật (đã tách nền, gốc ở `anh-goc/topping-*-goc.png`). Chọn topping thì nó rơi vào cốc ở trang chủ (`CupToppings.vue`); vị trí từng loại sửa ở `TOPPINGS` trong `data/menu.js`. Ảnh cũng hiện ở phiếu, danh sách chọn, giỏ và thực đơn.
+- **30/12/2026:** bỏ hiệu ứng topping rơi vào cốc (`CupToppings.vue`). Ảnh topping vẫn hiện ở phiếu, danh sách chọn, giỏ, thực đơn; khai báo ở `TOPPING_IMAGES` trong `data/menu.js`.
+- **30/12/2026:** làm lại trang đăng nhập + thêm trang đăng ký (`/dang-ky`, `views/AuthView.vue`), nền canvas cốc trà sữa rơi xuống nước (`components/auth/SplashScene.vue`). BE thêm `POST /api/auth/register`, vai trò mới `Customer` (khách hàng, không vào được `/quan-ly`). Sửa BE nên phải chạy lại BE.
+- **30/12/2026:** trang đăng nhập đổi nền sang kiểu poster (2 cốc trong dòng sữa, trân châu văng ra, đá, lá, chữ "Trà Sữa"), khung nhập dịch vào giữa, sửa lỗi chữ tự điền đè lên nhãn. Cài lại `@fontsource/lobster`; thêm `public/images/tia-sua.webp`.
+- **30/12/2026:** trang đăng nhập: 2 cốc khác vị (đường đen to, matcha nhỏ) xoè như cầm bài, đứng trước dòng sữa; tia sữa thu nhỏ, lùi ra sau.
+- **30/12/2026:** thông báo đăng nhập/đăng ký hiện ngay trong khung (dấu tích khi thành công, khung đỏ khi lỗi), không dùng popup.
+- **30/12/2026:** trang đăng nhập bỏ chữ "giải nhiệt mùa hè / Trà Sữa", phóng to 2 cốc; gỡ lại `@fontsource/lobster`.
+- **30/12/2026:** trang đăng nhập: thêm đế đường đen và matcha (ảnh `*-de.webp`) che đáy 2 cốc.

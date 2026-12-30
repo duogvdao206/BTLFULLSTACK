@@ -41,7 +41,9 @@ const router = createRouter({
         { path: 'chi-nhanh', name: 'shops', component: () => import('@/views/public/ShopsView.vue') },
       ],
     },
-    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
+    // đăng nhập và đăng ký dùng chung 1 trang, đổi qua lại không chạy lại hiệu ứng
+    { path: '/login', name: 'login', component: () => import('@/views/AuthView.vue') },
+    { path: '/dang-ky', name: 'register', component: () => import('@/views/AuthView.vue') },
     // Khu quản lý: bắt buộc đăng nhập
     { path: '/quan-ly', component: AdminLayout, meta: { requiresAuth: true }, children: menuRoutes },
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -51,8 +53,11 @@ const router = createRouter({
 router.beforeEach((to) => {
   const auth = useAuthStore()
   if (to.meta.requiresAuth && !auth.token) return { name: 'login', query: { redirect: to.fullPath } }
+  if (to.meta.requiresAuth && !auth.can('admin.access')) return { name: 'home' } // khách hàng
   if (to.meta.permission && !auth.can(to.meta.permission)) return { name: 'dashboard' }
-  if (to.name === 'login' && auth.token) return { name: 'dashboard' }
+  if ((to.name === 'login' || to.name === 'register') && auth.token) {
+    return { name: auth.can('admin.access') ? 'dashboard' : 'home' }
+  }
 })
 
 export default router

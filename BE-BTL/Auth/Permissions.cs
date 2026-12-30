@@ -11,6 +11,7 @@ public static class Roles
     public const string Admin = "Admin";     // chủ chuỗi, quản lý toàn bộ
     public const string Manager = "Manager"; // quản lý 1 chi nhánh
     public const string Staff = "Staff";     // nhân viên bán hàng
+    public const string Customer = "Customer"; // khách tự đăng ký, không vào được trang quản lý
 }
 
 /// <summary>Tên quyền dùng trong [Authorize(Policy = ...)].</summary>

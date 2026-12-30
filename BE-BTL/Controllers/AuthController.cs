@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using TraSua.Api.Auth;
 using TraSua.Api.Data;
 using TraSua.Api.Dtos;
 using TraSua.Api.Entities;
@@ -28,6 +29,29 @@ public class AuthController(AppDbContext db, IConfiguration config) : Controller
             return Problem("Sai tên đăng nhập hoặc mật khẩu.", statusCode: 401);
         }
 
+        return SignIn(user);
+    }
+
+    /// <summary>Khách tự tạo tài khoản. Luôn là vai trò Customer, đăng ký xong được đăng nhập luôn.</summary>
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public async Task<ActionResult<LoginResponse>> Register(RegisterRequest request)
+    {
+        var username = request.Username.Trim();
+        if (await db.Users.AnyAsync(x => x.Username == username))
+            return Problem("Tên đăng nhập này đã có người dùng.", statusCode: 409);
+
+        var user = new User { Username = username, FullName = request.FullName.Trim(), Role = Roles.Customer };
+        user.PasswordHash = new PasswordHasher<User>().HashPassword(user, request.Password);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        return SignIn(user);
+    }
+
+    // tạo token cho người đã xác thực xong
+    private LoginResponse SignIn(User user)
+    {
         var expires = DateTime.UtcNow.AddHours(8);
         var claims = new List<Claim>
         {

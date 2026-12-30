@@ -1,31 +1,51 @@
 <script setup>
 // Khung chi tiết ở góc dưới trang chủ: chọn cỡ, số lượng, xem giá, đặt hàng
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import DrinkCup from '@/components/public/DrinkCup.vue'
-import { useNotifyStore } from '@/stores/notify'
+import { SIZE_L_EXTRA } from '@/data/menu'
+import { useCartStore } from '@/stores/cart'
 import { formatMoney } from '@/utils'
+import { flyToCart } from '@/utils/flyToCart'
 
 const props = defineProps({
   flavor: { type: Object, required: true },
   price: { type: Number, required: true }, // giá cỡ M
+  toppings: { type: Array, default: () => [] }, // topping đang chọn: { name, price }
+  ice: { type: String, required: true },
 })
+const emit = defineEmits(['added'])
 
 const sizes = [
   { name: 'M', extra: 0 },
-  { name: 'L', extra: 6000 },
+  { name: 'L', extra: SIZE_L_EXTRA },
 ]
 
-const notify = useNotifyStore()
-const size = shallowRef(sizes[0])
+const thumb = ref(null) // cốc nhỏ trong thẻ: chỗ cốc bắt đầu bay
+const cart = useCartStore()
+const sizeName = defineModel('size', { type: String, default: 'M' })
+const size = computed(() => sizes.find((s) => s.name === sizeName.value))
 const quantity = ref(1)
-const total = computed(() => (props.price + size.value.extra) * quantity.value)
+// giá 1 cốc = giá vị + phụ thu cỡ + các topping
+const unitPrice = computed(() => props.toppings.reduce((sum, t) => sum + t.price, props.price + size.value.extra))
+const total = computed(() => unitPrice.value * quantity.value)
 
 // đổi vị thì số lượng về 1
 watch(() => props.flavor.id, () => (quantity.value = 1))
 
-function order() {
-  // TODO: gửi đơn lên BE khi làm chức năng đặt hàng
-  notify.error('Chức năng đặt hàng đang được làm, đơn chưa được gửi.')
+async function addToCart() {
+  // chốt món ngay lúc bấm, vì đang bay khách có thể đổi vị
+  const line = {
+    name: props.flavor.name,
+    size: size.value.name,
+    price: unitPrice.value,
+    toppings: props.toppings.map((t) => t.name),
+    ice: props.ice,
+    quantity: quantity.value,
+  }
+  quantity.value = 1
+  emit('added')
+  await flyToCart({ from: thumb.value, image: props.flavor.cup, quantity: line.quantity })
+  cart.add(line)
 }
 </script>
 
@@ -36,16 +56,16 @@ function order() {
         v-for="s in sizes"
         :key="s.name"
         type="button"
-        :class="{ active: size === s }"
-        :aria-pressed="size === s"
-        @click="size = s"
+        :class="{ active: sizeName === s.name }"
+        :aria-pressed="sizeName === s.name"
+        @click="sizeName = s.name"
       >
         <strong>{{ s.name }}</strong>
         <small>Cỡ</small>
       </button>
     </div>
 
-    <div class="cup">
+    <div ref="thumb" class="cup">
       <DrinkCup :drink="flavor.drink" :topping="flavor.topping" :pearl="flavor.pearl" :image="flavor.cup" />
     </div>
 
@@ -63,8 +83,8 @@ function order() {
           <span>{{ quantity }}</span>
           <button type="button" aria-label="Thêm" :disabled="quantity >= 20" @click="quantity++">+</button>
         </div>
-        <button type="button" class="order" @click="order">
-          <span>Đặt hàng</span>
+        <button type="button" class="order" @click="addToCart">
+          <span>Thêm vào giỏ</span>
           <span>{{ formatMoney(total) }}</span>
         </button>
       </div>
@@ -127,6 +147,9 @@ p { font-family: sans-serif; font-size: 0.8rem; min-height: 2.6em; line-height: 
   background: #fff8ec;
   color: #3d1c0e;
   white-space: nowrap;
+  font-family: 'Segoe UI', system-ui, sans-serif; /* Baloo vẽ dấu hỏi "giỏ" bị méo */
+  font-weight: 700;
+  font-size: 0.92rem;
   transition: transform 0.2s;
 }
 .order:hover { transform: translateY(-2px); }

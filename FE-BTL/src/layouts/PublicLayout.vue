@@ -1,8 +1,10 @@
 <script setup>
 // Giao diện cho khách: thanh trên cùng trong suốt nằm đè lên trang
 import BrandLogo from '@/components/common/BrandLogo.vue'
+import CartButton from '@/components/public/CartButton.vue'
 import GlassNav from '@/components/public/GlassNav.vue'
 import { useAuthStore } from '@/stores/auth'
+import '@/styles/liquid.css'
 
 const auth = useAuthStore()
 </script>
@@ -15,16 +17,17 @@ const auth = useAuthStore()
       <GlassNav />
 
       <div class="account">
-        <v-btn v-if="!auth.token" :to="{ name: 'login' }" class="raised" variant="flat" rounded="pill">Đăng nhập</v-btn>
+        <CartButton />
+        <v-btn v-if="!auth.token" :to="{ name: 'login' }" class="raised liquid" variant="flat" rounded="pill">Đăng nhập</v-btn>
         <!-- đã đăng nhập: bấm tên để quay lại trang quản lý hoặc đăng xuất -->
-        <v-menu v-else>
+        <v-menu v-else :offset="8">
           <template #activator="{ props }">
-            <v-btn v-bind="props" class="raised" variant="flat" rounded="pill" append-icon="mdi-chevron-down">
+            <v-btn v-bind="props" class="raised liquid" variant="flat" rounded="pill" append-icon="mdi-chevron-down">
               {{ auth.user?.fullName }}
             </v-btn>
           </template>
-          <v-list>
-            <v-list-item :to="{ name: 'dashboard' }" prepend-icon="mdi-view-dashboard" title="Trang quản lý" />
+          <v-list class="glass-menu liquid" rounded="xl">
+            <v-list-item v-if="auth.can('admin.access')" :to="{ name: 'dashboard' }" prepend-icon="mdi-view-dashboard" title="Trang quản lý" />
             <v-list-item prepend-icon="mdi-logout" title="Đăng xuất" @click="auth.logout()" />
           </v-list>
         </v-menu>
@@ -50,7 +53,7 @@ header {
 }
 header > :deep(.glass) { width: 310px; }
 .brand { font-size: 1.15rem; font-weight: 300; letter-spacing: 1px; color: inherit; text-decoration: none; }
-.account { justify-self: end; }
+.account { justify-self: end; display: flex; align-items: center; gap: 10px; }
 
 /* gạch mảnh dưới thanh top, mờ dần ở hai đầu */
 header::after {
@@ -62,20 +65,16 @@ header::after {
   background: linear-gradient(90deg, transparent, rgba(255, 244, 222, 0.3) 15% 85%, transparent);
 }
 
-/* nút đăng nhập nổi lên */
+/* nút tài khoản và menu xổ xuống (kiểu kính ở styles/liquid.css) */
 .raised {
-  background: #fff8ec;
   height: 30px; /* nút thấp cho thanh top gọn */
   font-size: 0.8rem;
-  color: #3d1c0e;
   font-weight: 500;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform 0.2s;
 }
-.raised:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.08);
-}
+.raised:hover { transform: translateY(-2px); }
+.glass-menu { padding: 6px; --liquid-dim: 0.72; }
+.glass-menu .v-list-item { border-radius: 14px; }
 
 /* màn hình hẹp: logo + tài khoản ở trên, menu xuống dòng dưới */
 @media (max-width: 900px) {
@@ -85,4 +84,9 @@ header::after {
   .account { grid-row: 1; grid-column: 2; }
   .brand { font-size: 1.05rem; }
 }
+</style>
+
+<style>
+/* Trang khách: ẩn thanh cuộn (vẫn cuộn được). Trang dài có thanh cuộn, trang ngắn không, làm menu giật 7px khi chuyển trang */
+html:has(.glass) { scrollbar-width: none; }
 </style>

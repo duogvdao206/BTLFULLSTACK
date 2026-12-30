@@ -7,6 +7,11 @@ namespace TraSua.Api.Dtos;
 public record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 
 public record LoginRequest([Required] string Username, [Required] string Password);
+public record RegisterRequest(
+    [Required, StringLength(100)] string FullName,
+    [Required, StringLength(50, MinimumLength = 3), RegularExpression("^[a-zA-Z0-9._]+$",
+        ErrorMessage = "Tên đăng nhập chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới.")] string Username,
+    [Required, StringLength(100, MinimumLength = 6)] string Password);
 public record UserDto(int Id, string Username, string FullName, string Role, int? BranchId);
 public record LoginResponse(string Token, DateTime ExpiresAt, UserDto User);
 

@@ -15,10 +15,18 @@ export const useAuthStore = defineStore('auth', () => {
 
   const can = (permission) => allows(user.value?.role, permission)
 
-  async function login(username, password) {
-    const { data } = await authApi.login({ username, password })
+  function save(data) {
     session.value = data
     localStorage.setItem('session', JSON.stringify(data))
+  }
+
+  async function login(username, password) {
+    save((await authApi.login({ username, password })).data)
+  }
+
+  // đăng ký xong BE trả về phiên đăng nhập luôn
+  async function register(form) {
+    save((await authApi.register(form)).data)
   }
 
   function logout() {
@@ -26,5 +34,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('session')
   }
 
-  return { token, user, can, login, logout }
+  return { token, user, can, login, register, logout }
 })
