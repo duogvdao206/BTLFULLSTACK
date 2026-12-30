@@ -42,4 +42,9 @@ onMounted(async () => {
   background: radial-gradient(circle at 50% 30%, #8a5128, #2e150a);
   color: #fff4de;
 }
+
+/* chừa chỗ cho menu 2 dòng */
+@media (max-width: 900px) {
+  .page { padding-top: 136px; }
+}
 </style>

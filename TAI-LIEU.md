@@ -1,4 +1,6 @@
-# Hệ thống quản lý chuỗi cửa hàng trà sữa
+# Hệ thống quản lý chuỗi cửa hàng trà sữa MoMi Tea
+
+Tên quán và logo: `FE-BTL/src/components/common/BrandLogo.vue`, `FE-BTL/public/logo.svg`.
 
 ## 1. Công nghệ
 
@@ -66,7 +68,7 @@ Có 4 vai: **Admin**, **Quản lý** (`Manager`), **Nhân viên** (`Staff`), **K
 | Sản phẩm, công thức | Thêm, sửa, xóa | Xem | Xem, không thấy giá vốn | ❌ |
 | Doanh thu | Tất cả | Quán mình | ❌ | ❌ |
 
-Khách bấm **Quản lý** hoặc gõ đường dẫn `/quan-ly/...` thì bị đưa tới trang đăng nhập, đăng nhập xong quay lại đúng trang đó.
+Menu khu khách không có mục quản lý. Nhân viên / admin bấm **Đăng nhập** xong tự được chuyển sang `/quan-ly`. Ai gõ đường dẫn `/quan-ly/...` mà chưa đăng nhập thì bị đưa tới trang đăng nhập, đăng nhập xong quay lại đúng trang đó.
 
 **Quyền chỉ khai báo ở 2 file** (sửa thì sửa cả hai):
 
@@ -91,7 +93,7 @@ Quy định đã thống nhất cho chức năng **sắp làm**:
 - [ ] Quản lý nhân viên / tài khoản
 - [ ] Đổi mật khẩu
 - [ ] Biểu đồ doanh thu, xuất Excel
-- [ ] Khách đặt hàng online
+- [ ] Khách đặt hàng online (đã có giao diện chọn cỡ / số lượng ở trang chủ, **chưa gửi đơn**; cỡ L tạm tính +6.000đ)
 
 ## 5. Màu sắc giao diện
 
@@ -129,6 +131,13 @@ Mấu chốt: đặt `:key="flavor.id"`, mỗi lần đổi vị Vue sẽ chạy
 - Sửa / thêm vị: `FE-BTL/src/data/flavors.js` (đang ghi cứng ở FE, chưa lấy từ database)
 - Ly vẽ bằng SVG: `components/public/DrinkCup.vue`; phần hiệu ứng: `components/public/FlavorShowcase.vue`
 - Font: Baloo 2 (`@fontsource/baloo-2`)
+
+### Thanh điều hướng liquid glass
+
+File `components/public/GlassNav.vue`, dùng ở khu khách. Thêm mục: thêm 1 dòng vào `items`.
+
+- Kính mờ: `backdrop-filter: blur() saturate()` + viền sáng `box-shadow: inset`
+- Ô đang chọn trượt: `translate` theo `--index` + `transition`
 
 ## 6. Cấu trúc thư mục
 
@@ -216,3 +225,34 @@ Chỉ chạy BE + database bằng Docker (FE vẫn `npm run dev`): `docker compo
 - **29/12/2026:** thêm trang Menu có hiệu ứng đổi vị.
 - **29/12/2026:** phân quyền 4 vai, trang chủ cho khách, chia thư mục `public` / `admin`, thêm tài khoản `staff`.
 - **29/12/2026:** tách Thực đơn và Chi nhánh thành trang riêng, thêm 6 món mẫu.
+- **30/12/2026:** thanh điều hướng liquid glass.
+- **30/12/2026:** bỏ mục Quản lý khỏi menu khách, thêm khung đặt hàng ở trang chủ.
+- **30/12/2026:** thanh top có gạch mảnh, chữ mảnh, nút đăng nhập nổi (sửa trong `layouts/PublicLayout.vue`).
+- **30/12/2026:** căn lại ly và chữ ở trang chủ (sửa trong `components/public/FlavorShowcase.vue`).
+- **30/12/2026:** thêm ảnh sóng sữa đường đen. Ảnh để trong `FE-BTL/public/images/`, khai báo ở `splash` trong `data/flavors.js`.
+- **30/12/2026:** thay trân châu vẽ bằng ảnh thật (`public/images/tran-chau.png`, khai báo `pearl` trong `flavors.js`). Ảnh gốc ở `FE-BTL/anh-goc/`.
+- **30/12/2026:** trân châu ảnh thật cho cả 4 vị (`tran-chau*.png` trong `public/images`).
+- **30/12/2026:** sóng cho cả 4 vị (`*-song.webp`), trân châu mỗi vị bay một kiểu (`components/public/FlyingPearls.vue`, chọn bằng `burst` trong `flavors.js`).
+- **30/12/2026:** trân châu cả 4 vị bung ra từ miệng cốc (nổ tung / xoáy / đài phun / bong bóng). Chỉnh điểm bung bằng `--cup-x`, `--cup-y`, `--start` trong `FlyingPearls.vue`.
+- **30/12/2026:** thêm đá lạnh rơi quanh cốc (`IceCubes.vue`), mỗi lần đổi vị xếp ngẫu nhiên lại. Ảnh `public/images/da-1..4.webp`, ảnh gốc ở `anh-goc/da-lanh-goc.png`. Chỉnh chỗ rơi và cỡ đá ở mảng `zones`.
+- **30/12/2026:** trân châu cả 4 vị dùng chung một kiểu nổ tung (bỏ xoáy / đài phun / bong bóng và thuộc tính `burst`). Đá và trân châu có viên to, viên nhỏ: cỡ trân châu ở mảng `spots`, cỡ đá ở mảng `zones`.
+- **30/12/2026:** thêm đế đường đen dưới đáy cốc (`public/images/duong-den-de.webp`, khai báo bằng `base` trong `flavors.js`; vị nào không có `base` thì không hiện). Chỉnh vị trí ở `.cup-base` trong `FlavorShowcase.vue`.
+- **30/12/2026:** đế dưới đáy cốc đổi sang ảnh chỉ có cục đường và trân châu (bỏ sóng sữa). Ảnh gốc: `anh-goc/duong-den-de-goc-2.png`; chỉnh cỡ/vị trí ở `.cup-base`.
+- **30/12/2026:** thêm đế bột matcha, lá trà và trân châu cho vị matcha (`public/images/matcha-de.webp`, ảnh gốc `anh-goc/matcha-de-goc.png`).
+- **30/12/2026:** thêm đế dâu tây cho vị dâu (`public/images/dau-de.webp`, ảnh gốc `anh-goc/dau-de-goc.png`).
+- **30/12/2026:** thêm đế khoai môn, đủ đế cho cả 4 vị (`public/images/khoai-mon-de.webp`, ảnh gốc `anh-goc/khoai-mon-de-goc.png`).
+- **30/12/2026:** tách đế ra khỏi cốc (`.base-wrap`, hiệu ứng `base`): cốc nhảy từ dưới lên, đế đi từ dưới lên sau cốc, chậm và êm hơn. Đứng yên thì cốc nhấp nhô (`hover`), đế phập phồng (`breathe`).
+- **30/12/2026:** cốc đường đen dùng ảnh thật `public/images/duong-den-ly.webp` (đã tách nền, ảnh gốc `anh-goc/duong-den-ly-goc.png`). Khai báo bằng `cup` trong `flavors.js`; vị chưa có `cup` thì vẫn dùng cốc vẽ.
+- **30/12/2026:** đủ ảnh cốc thật cho cả 4 vị (`public/images/*-ly.webp`, đã tách nền; ảnh gốc `anh-goc/*-ly-goc.png`).
+- **30/12/2026:** thu gọn thanh trên cùng (thấp hơn, menu kính và nút tài khoản nhỏ lại). Chỉnh ở `PublicLayout.vue` và `GlassNav.vue`.
+- **30/12/2026:** cốc to hơn (`scale: 1.15`) và thấp xuống (`translate: 0 30px`) ở `.cup-wrap` trong `FlavorShowcase.vue`; đế hạ và dịch theo.
+- **30/12/2026:** thay 4 ảnh cốc bằng ảnh mới không ống hút (ảnh cốc cũ đã xóa), cốc hiển thị to hơn; điểm bung trân châu `--cup-y: 22%`.
+- **30/12/2026:** mỗi vị cốc vào một kiểu: đường đen trồi lên (`rise`), matcha xoay nở (`swirl`), dâu thả từ trên (`drop`), khoai môn lướt ngang (`glide`). Chọn bằng `effect` trong `flavors.js`, CSS trong `FlavorShowcase.vue`.
+- **30/12/2026:** thanh điều hướng làm trong suốt hơn, mục đang chọn là miếng kính mờ, chữ Baloo 2 (`GlassNav.vue`).
+- **30/12/2026:** chữ thanh điều hướng đổi sang Segoe UI (Baloo làm dấu hỏi bị méo ở cỡ nhỏ); đường kẻ dưới thanh top mảnh và nhạt hơn.
+- **30/12/2026:** trang chủ có hiệu ứng 3D theo chuột (`src/composables/useMouseParallax.js`, khối "3D theo chuột" trong `FlavorShowcase.vue`; đổi số px/deg để mạnh nhẹ).
+- **30/12/2026:** bỏ bóng đổ quanh cốc, đế, đá, trân châu và chữ ở trang chủ cho hình đỡ cứng.
+- **30/12/2026:** đã bỏ hiệu ứng 3D theo chuột.
+- **30/12/2026:** bỏ khung bao quanh thanh điều hướng, chỉ còn miếng kính mờ ở mục đang chọn.
+- **30/12/2026:** dải sóng sữa hiện trọn, không còn bị cắt ngọn (`.splash` trong `FlavorShowcase.vue`).
+- **30/12/2026:** đổi sang logo mới của quán `public/logo.png` (ảnh gốc `anh-goc/logo-goc.png`), dùng cho thanh trên cùng, trang đăng nhập, trang quản lý và icon tab; bỏ `logo.svg`.

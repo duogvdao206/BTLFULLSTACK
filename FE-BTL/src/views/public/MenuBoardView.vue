@@ -33,11 +33,11 @@ onMounted(async () => {
     <div class="board">
       <div class="title">
         <div class="cups">
-          <DrinkCup v-for="f in flavors.slice(0, 2)" :key="f.id" :drink="f.drink" :topping="f.topping" />
+          <DrinkCup v-for="f in flavors.slice(0, 2)" :key="f.id" :drink="f.drink" :topping="f.topping" :pearl="f.pearl" :image="f.cup" />
         </div>
         <h1>THỰC ĐƠN</h1>
         <div class="cups">
-          <DrinkCup v-for="f in flavors.slice(2, 4)" :key="f.id" :drink="f.drink" :topping="f.topping" />
+          <DrinkCup v-for="f in flavors.slice(2, 4)" :key="f.id" :drink="f.drink" :topping="f.topping" :pearl="f.pearl" :image="f.cup" />
         </div>
       </div>
 
@@ -104,5 +104,10 @@ strong { color: #ffd9a0; }
 @media (max-width: 700px) {
   .board { padding: 16px; border-width: 6px; }
   .cups { display: none; }
+}
+
+/* chừa chỗ cho menu 2 dòng */
+@media (max-width: 900px) {
+  .page { padding-top: 136px; }
 }
 </style>

@@ -1,10 +1,12 @@
 <script setup>
-// Ly trà sữa tự vẽ bằng SVG, đổi màu theo props
+// Ly trà sữa: có ảnh thật (image) thì dùng ảnh, chưa có thì tự vẽ bằng SVG theo màu
 import { useId } from 'vue'
 
 defineProps({
   drink: { type: Array, required: true }, // [màu trên, màu dưới]
   topping: { type: String, required: true },
+  image: { type: String, default: null }, // ảnh cốc đã tách nền
+  pearl: { type: String, default: null }, // ảnh 1 viên trân châu, không có thì vẽ chấm tròn
 })
 
 const gradientId = useId() // mỗi ly 1 id riêng, tránh trùng màu nhau
@@ -17,7 +19,8 @@ const pearls = [
 </script>
 
 <template>
-  <svg viewBox="0 0 240 350" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <img v-if="image" :src="image" class="photo" alt="" />
+  <svg v-else viewBox="0 0 240 350" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" :stop-color="drink[0]" />
@@ -30,7 +33,10 @@ const pearls = [
 
     <!-- nước -->
     <path d="M42 108 H198 L176 318 Q174 334 156 334 H84 Q66 334 64 318 Z" :fill="`url(#${gradientId})`" />
-    <circle v-for="([x, y], i) in pearls" :key="i" :cx="x" :cy="y" r="11" :fill="topping" />
+    <template v-for="([x, y], i) in pearls" :key="i">
+      <image v-if="pearl" :href="pearl" :x="x - 13" :y="y - 13" width="26" height="26" />
+      <circle v-else :cx="x" :cy="y" r="11" :fill="topping" />
+    </template>
 
     <!-- lớp kem -->
     <path
@@ -44,3 +50,14 @@ const pearls = [
     <path d="M42 108 H198 L176 318 Q174 334 156 334 H84 Q66 334 64 318 Z" fill="none" stroke="#fff" stroke-width="3" opacity="0.5" />
   </svg>
 </template>
+
+<style scoped>
+/* cùng khung với cốc vẽ (240x350) để đổi qua lại không bị nhảy layout */
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 350;
+  object-fit: contain;
+  object-position: bottom;
+}
+</style>

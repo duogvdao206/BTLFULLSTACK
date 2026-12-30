@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '@/components/common/BrandLogo.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { menuRoutes } from '@/router'
@@ -34,7 +35,7 @@ function logout() {
 
   <v-app-bar color="primary">
     <v-app-bar-nav-icon @click="drawer = !drawer" />
-    <v-app-bar-title>Chuỗi Trà Sữa</v-app-bar-title>
+    <v-app-bar-title><BrandLogo /></v-app-bar-title>
     <v-btn :to="{ name: 'home' }" variant="text" prepend-icon="mdi-cup">Trang khách hàng</v-btn>
     <span class="mr-2">{{ auth.user?.fullName }}</span>
     <v-btn icon="mdi-logout" title="Đăng xuất" @click="logout" />

@@ -1,4 +1,6 @@
 <script setup>
+import BrandLogo from '@/components/common/BrandLogo.vue'
+import '@fontsource/baloo-2/800.css'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '@/api/http'
@@ -33,7 +35,8 @@ async function submit(event) {
 <template>
   <v-main>
     <v-container class="d-flex justify-center align-center h-100">
-      <v-card width="400" title="Đăng nhập" subtitle="Quản lý chuỗi trà sữa">
+      <v-card width="400" title="Đăng nhập" subtitle="Quản lý chuỗi cửa hàng">
+        <div class="text-center text-primary text-headline-medium pt-4"><BrandLogo /></div>
         <v-card-text>
           <v-form @submit.prevent="submit">
             <v-text-field v-model="username" label="Tên đăng nhập" :rules="[required]" autofocus />

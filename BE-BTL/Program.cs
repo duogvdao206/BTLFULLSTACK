@@ -38,7 +38,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
-    o.SwaggerDoc("v1", new OpenApiInfo { Title = "Trà Sữa API", Version = "v1" });
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "MoMi Tea API", Version = "v1" });
 
     // Nút "Authorize" trên Swagger: dán token lấy từ /api/auth/login
     var bearer = new OpenApiSecurityScheme
